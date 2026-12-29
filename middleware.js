@@ -12,6 +12,21 @@ module.exports.isAuthenticated = (req, res, next) => {
   res.redirect("/auth/login"); // Redirect to login if not authenticated
 }
 
+module.exports.isDoctor = async (req, res, next) => {
+  try {
+    const doctor = req.user && await Doctor.findById(req.user._id);
+    if (!doctor) {
+      req.flash("danger", "Please log in with a doctor account to access this page.");
+      return res.redirect("/auth/login");
+    }
+
+    req.doctor = doctor;
+    next();
+  } catch (err) {
+    next(err);
+  }
+};
+
 // isOwner middleware for any resource
 module.exports.isAuthorized = (Model, paramIdField = 'id', resourceOwnerField = '_id') => {
   return async (req, res, next) => {

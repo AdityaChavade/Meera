@@ -5,11 +5,35 @@ const router = express.Router();
 const Patient = require("../models/patient");
 const Doctor = require("../models/doctor");
 
+const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+async function getPatient(req, res) {
+    if (!req.user) {
+        req.flash("danger", "Please log in as a patient to search for doctors.");
+        res.redirect("/auth/login");
+        return null;
+    }
+
+    const patient = await Patient.findById(req.user._id);
+    if (!patient) {
+        req.flash("danger", "Please log in as a patient to search for doctors.");
+        res.redirect("/auth/login");
+        return null;
+    }
+
+    return patient;
+}
+
+function cityPattern(city) {
+    const normalizedCity = city.trim();
+    return new RegExp(escapeRegex(normalizedCity), "i");
+}
+
 
 router.get("/", async (req, res) => {
     try {
-        const patientId = req.user._id;
-        const patient = await Patient.findById(patientId);
+        const patient = await getPatient(req, res);
+        if (!patient) return;
         res.render("searchpages/city", { patient });
     } catch (e) {
         req.flash("error", "Error loading the page. Please try again.");
@@ -20,10 +44,16 @@ router.get("/", async (req, res) => {
 
 router.get("/doctor", async (req, res) => {
     try {
-        let { location } = req.query;
-        const patientId = req.user._id;
-        const patient = await Patient.findById(patientId);
-        let doctors = await Doctor.find({ location: location });
+        const location = typeof req.query.location === "string" ? req.query.location.trim() : "";
+        if (!location) {
+            req.flash("error", "Enter a city to search for doctors.");
+            return res.redirect("/city");
+        }
+
+        const patient = await getPatient(req, res);
+        if (!patient) return;
+
+        const doctors = await Doctor.find({ location: cityPattern(location) });
 
         if (doctors.length < 1) {
           
@@ -43,17 +73,25 @@ router.get("/doctor", async (req, res) => {
 
 router.post("/:CityName/specialization", async (req, res) => {
     try {
-        const patientId = req.user._id;
-        const patient = await Patient.findById(patientId);
-        let { CityName } = req.params;
-        let { specialization: expert } = req.body;
+        const CityName = req.params.CityName.trim();
+        const expert = typeof req.body.specialization === "string" ? req.body.specialization.trim() : "";
+        if (!expert) {
+            req.flash("error", "Select a specialization to continue.");
+            return res.redirect(`/city/doctor?location=${encodeURIComponent(CityName)}`);
+        }
+
+        const patient = await getPatient(req, res);
+        if (!patient) return;
         
-        let doctors = await Doctor.find({ $and: [{ location: CityName }, { specialization: expert }] });
+        const doctors = await Doctor.find({
+            location: cityPattern(CityName),
+            specialization: new RegExp(`^${escapeRegex(expert)}$`, "i")
+        });
 
         if (doctors.length < 1) {
           
             req.flash("error", `No doctors with specialization '${expert}' found in ${CityName}.`);
-            res.redirect(`/city/doctor?location=${CityName}`);
+            res.redirect(`/city/doctor?location=${encodeURIComponent(CityName)}`);
         } else {
             
             const successMsg = `Successfully found ${doctors.length} ${expert} doctor(s) in ${CityName}.`;
@@ -68,10 +106,14 @@ router.post("/:CityName/specialization", async (req, res) => {
 
 router.get("/doctor/:doctorId", async (req, res) => {
     try {
-        let { doctorId } = req.params;
-        let doctor = await Doctor.findById(doctorId);
-        const patientId = req.user._id;
-        const patient = await Patient.findById(patientId);
+        const patient = await getPatient(req, res);
+        if (!patient) return;
+
+        const doctor = await Doctor.findById(req.params.doctorId);
+        if (!doctor) {
+            req.flash("error", "Doctor not found.");
+            return res.redirect("/city");
+        }
         res.render("searchpages/doctordetail", { doctor, patient });
     } catch (e) {
         req.flash("error", "Could not retrieve doctor details.");

@@ -5,9 +5,6 @@ const Doctor = require("../models/doctor");
 const Patient = require("../models/patient");
 const ExpressError = require("../utils/ExpressError");
 const { patientSchema, doctorSchema } = require("../schema");
-const mbxGeocoding = require('@mapbox/mapbox-sdk/services/geocoding');
-const mapToken= process.env.MAP_TOKEN;
-const geocodingClient = mbxGeocoding({ accessToken: mapToken });
 /**
  * Render the login form.
  */
@@ -94,12 +91,13 @@ module.exports.loggedIn = async (req, res, next) => {
 module.exports.doctorSignedUp = async (req, res, next) => {
  try{
     const {email, username, password, specialization,Degree, experience, hospital,location,country, consultantFees, phone } = req.body;
-      let response =   await geocodingClient.forwardGeocode({
-               query: location ,
-               limit: 1,
-            })
-            .send()
-           ;
+    let geometry;
+    if (process.env.MAP_ENABLED === "true") {
+      const mbxGeocoding = require('@mapbox/mapbox-sdk/services/geocoding');
+      const geocodingClient = mbxGeocoding({ accessToken: process.env.MAP_TOKEN });
+      const response = await geocodingClient.forwardGeocode({ query: location, limit: 1 }).send();
+      geometry = response.body.features[0]?.geometry;
+    }
     let url= req.file.path;
     let filename = req.file.filename;
     console.log("filename = ",filename);
@@ -118,7 +116,7 @@ module.exports.doctorSignedUp = async (req, res, next) => {
     });
     newDoctor.profile = {url,filename};
     console.log(newDoctor);
-    newDoctor.geometry = response.body.features[0].geometry;
+    if (geometry) newDoctor.geometry = geometry;
 
     await Doctor.register(newDoctor, password);
 

@@ -3,6 +3,9 @@ const router = express.Router();
 const multer = require("multer");
 const path = require("path");
 const doctorController = require("../controllers/doctor");
+const { isAuthenticated, isDoctor } = require("../middleware");
+
+router.use(isAuthenticated, isDoctor);
 
 // Configure multer for uploads
 const storage = require("../cloudConfig.js").storage;

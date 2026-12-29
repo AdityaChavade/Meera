@@ -31,30 +31,20 @@ Tech Stack
 
 ☁ Cloud Storage: AWS S3 (for medical reports & prescriptions)
 
-How to Run the Project
+Run with Docker
 
-1. Clone the Repository
+1. Copy `.env.example` to `.env`. Set `MONGODB_URI` to your MongoDB Atlas connection string, plus `SECRET`, `GROQ_API_KEY`, and the Cloudinary credentials used for uploads.
+2. Start the application:
 
-git clone https://github.com/your-repo-link.git
-cd healthcare-management-system
+```sh
+docker compose up --build
+```
 
-2. Install Dependencies
-Backend Setup:
+Open <http://localhost:3000>. The application and its session store both use the MongoDB Atlas database configured by `MONGODB_URI`. The Compose configuration turns payments and map display/geocoding off.
 
-cd backend
-npm install
+For local Node.js development, install Node.js 20, set `MONGODB_URI` to your MongoDB Atlas connection string in `.env`, then run `npm install` and `npm start`.
 
-Frontend Setup:
-cd frontend
-npm install
-
-3. Configure Environment Variables
-Create a .env file in the backend directory and add:
-
-MONGO_URI=your_mongodb_connection_string
-JWT_SECRET=your_secret_key
-AWS_ACCESS_KEY=your_aws_access_key
-AWS_SECRET_KEY=your_aws_secret_key
+Payments remain unavailable while `PAYMENTS_ENABLED=false`. Map display and signup geocoding remain unavailable while `MAP_ENABLED=false`.
 
 Current Limitations & Next Steps
 🔹 Pending Features: Appointment confirmation, advanced filtering, and notifications, document generation.

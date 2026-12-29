@@ -1,8 +1,4 @@
 <%- layout("./layouts/patientboilerplate") %>
-<script>
-      const mapToken= "<%=process.env.MAP_TOKEN%>";
-      const data = <%- JSON.stringify(doctor) %>;
-</script>
   <style>
     body {
       background-color: #f4f6f9;
@@ -72,10 +68,10 @@
         </div>
       </div>
     </div>
-    <div class="mt-4 " style="width: 70%; margin-left: 15%;">
+    <% if (process.env.MAP_ENABLED === "true") { %><div class="mt-4 " style="width: 70%; margin-left: 15%;">
             <p>Where You'll Be</p>
             <div id="map"></div>
-     </div>
+     </div><% } %>
   </div>
-  <script src="/map.js"></script>
+  <% if (process.env.MAP_ENABLED === "true") { %><script>const mapToken = "<%= process.env.MAP_TOKEN %>"; const data = <%- JSON.stringify(doctor) %>;</script><script src="/map.js"></script><% } %>
 

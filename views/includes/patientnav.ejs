@@ -122,7 +122,11 @@
     <tbody>
       <tr>
         <td class="text-center" colspan="2">
-           <img style="height: 50px; width: 50px; border-radius: 50%;object-fit: cover;margin-right: 25px;" src="<%=patient.profile.url%>" alt="">
+           <% if (patient && patient.profile && patient.profile.url) { %>
+             <img style="height: 50px; width: 50px; border-radius: 50%; object-fit: cover; margin-right: 25px;" src="<%= patient.profile.url %>" alt="Patient profile">
+           <% } else { %>
+             <i class="bi bi-person-circle" style="font-size: 50px; margin-right: 25px;" aria-label="Patient profile"></i>
+           <% } %>
            <br>
           <small class="text-muted me-4">Patient</small>
         </td>
@@ -180,7 +184,7 @@
 
       toggleButton.addEventListener("click", function () {
           sidebar.classList.toggle("show");
-          content.classList.toggle("shifted");
+          if (content) content.classList.toggle("shifted");
       });
   });
 </script>

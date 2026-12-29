@@ -1,15 +1,5 @@
-if(process.env.NODE_ENV != "production") {
-  require('dotenv').config();
-}
+require('dotenv').config();
 
-const RazorPay = require("razorpay");
-const crypto = require('crypto');
-const razorpay = new RazorPay({
-  key_id: process.env.RZP_KEY_ID,
-  key_secret: process.env.RZP_KEY_SECRET
-});
-
-const axios = require("axios");
 const express = require("express");
 const mongoose = require("mongoose");
 const path = require("path");
@@ -46,30 +36,23 @@ app.use('/uploads', express.static('uploads'));
 
 const Doctor = require("./models/doctor");
 const Patient = require("./models/patient");
-const Billing = require("./models/billing");
 
 // MONGODB CONNECTION
 
- const MongoUrl = "mongodb://127.0.0.1:27017/aarogyam";
-const dbUrl = process.env.ATLASDB_URL;
+const dbUrl = process.env.MONGODB_URI;
+if (!dbUrl) {
+  throw new Error("MONGODB_URI must be set to the MongoDB Atlas connection string");
+}
 
 
 
 async function main() {
-  try {
-    await mongoose.connect(dbUrl, {
-      serverSelectionTimeoutMS: 30000,
-      socketTimeoutMS: 45000
-    });
-    console.log("Connected successfully to MongoDB Atlas");
-  } catch (err) {
-    console.error("MongoDB connection error:", err);
-  }
-  //await mongoose.connect(MongoUrl);
+  await mongoose.connect(dbUrl, {
+    serverSelectionTimeoutMS: 30000,
+    socketTimeoutMS: 45000
+  });
+  console.log("Connected successfully to MongoDB Atlas");
 }
-main()
-  .then(() => console.log("Connected to DB"))
-  .catch((err) => console.error("Error:", err));
 
 
 const { storage } = require('./cloudConfig.js');
@@ -240,55 +223,12 @@ app.use("/header",HeaderRoute);
 const SearchRoute = require("./routes/search.js");
 app.use("/city",SearchRoute);
 
-app.post('/create-order', async (req, res) => {
-  try {
-    const { amount } = req.body;
-    console.log(" Amount received:", amount);
-    console.log(" Razorpay Key ID:", process.env.RZP_KEY_ID);
-
-    const options = {
-      amount: amount * 100,
-      currency: 'INR',
-      receipt: `receipt_${Date.now()}`,
-    };
-    const order = await razorpay.orders.create(options);
-
-    console.log(" Order created:", order);
-
-    res.json({ success: true, order });
-  } catch (err) {
-    console.error(' Razorpay order creation failed:', err);
-    res.status(500).json({ success: false, error: 'Order creation failed' });
-  }
+app.post('/create-order', (req, res) => {
+  res.status(503).json({ success: false, error: 'Payments are temporarily disabled' });
 });
 
-app.post('/verify-payment/:billingId', async (req, res) => {
- 
-  const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body;
- 
-  const hmac = crypto.createHmac('sha256', process.env.RZP_KEY_SECRET);
-  hmac.update(`${razorpay_order_id}|${razorpay_payment_id}`);
-  const expectedSignature = hmac.digest('hex');
-
-
-  if (expectedSignature === razorpay_signature) {
-   try {
-      const billingId = req.params.billingId;
-
-      const billing = await Billing.findById(billingId);
-      if (!billing) return res.status(404).json({ success: false, error: 'Billing record not found' });
-
-      billing.status = 'paid';
-      await billing.save();
-
-      return res.json({ success: true });
-    } catch (err) {
-      console.error('Error updating billing status:', err);
-      return res.status(500).json({ success: false, error: 'Failed to update billing status' });
-    }
-  } else {
-    return res.status(400).json({ success: false, error: 'Invalid signature' });
-  }
+app.post('/verify-payment/:billingId', (req, res) => {
+  res.status(503).json({ success: false, error: 'Payments are temporarily disabled' });
 });
 
 
@@ -304,7 +244,14 @@ app.use((err, req, res, next) => {
 
 
 
-const PORT =  3000;
-app.listen(PORT, () => {
-  console.log(`Server listening on http://localhost:${PORT}/`);
-});
+const PORT = process.env.PORT || 3000;
+main()
+  .then(() => {
+    app.listen(PORT, () => {
+      console.log(`Server listening on http://localhost:${PORT}/`);
+    });
+  })
+  .catch((err) => {
+    console.error("MongoDB Atlas connection error:", err.message);
+    process.exit(1);
+  });

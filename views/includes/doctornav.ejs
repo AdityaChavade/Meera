@@ -116,7 +116,11 @@
     <tbody>
       <tr>
         <td  class="text-center " colspan="2">
-          <img style="height: 50px; width: 50px; border-radius: 50%;object-fit: cover;margin-right: 30px;" src="<%=doctor.profile.url%>" alt="">
+          <% if (doctor && doctor.profile && doctor.profile.url) { %>
+            <img style="height: 50px; width: 50px; border-radius: 50%; object-fit: cover; margin-right: 30px;" src="<%= doctor.profile.url %>" alt="Doctor profile">
+          <% } else { %>
+            <i class="bi bi-person-circle" style="font-size: 50px; margin-right: 30px;" aria-label="Doctor profile"></i>
+          <% } %>
            <br>
           <small class="text-muted me-4">Doctor</small>
         </td>
@@ -162,9 +166,11 @@
     const toggleButton = document.querySelector(".sidebar-toggle");
     const content = document.querySelector(".content");
 
-    toggleButton.addEventListener("click", function () {
-        sidebar.classList.toggle("show");
-        content.classList.toggle("shifted");
-    });
+      if (toggleButton && sidebar) {
+          toggleButton.addEventListener("click", function () {
+              sidebar.classList.toggle("show");
+              if (content) content.classList.toggle("shifted");
+          });
+      }
 });
 </script>

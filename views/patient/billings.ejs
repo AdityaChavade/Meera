@@ -17,13 +17,13 @@
                     <th>Payment Method</th>
                     <th>Status</th>
                     <th>Actions</th>
-                    <th>Pay</th>
+                    <% if (paymentsEnabled) { %><th>Pay</th><% } %>
                 </tr>
             </thead>
             <tbody>
                 <% if (bills.length === 0) { %>
                     <tr>
-                        <td colspan="9">No billing records found.</td>
+                        <td colspan="<%= paymentsEnabled ? 9 : 8 %>">No billing records found.</td>
                     </tr>
                 <% } else { %>
                     <% bills.forEach((bill) => { %>
@@ -56,7 +56,7 @@
                                     No files
                                 <% } %>
                             </td>
-                            <td>
+                            <% if (paymentsEnabled) { %><td>
                                 <button 
                                 class="rzp-button btn btn-primary" 
                                 data-amount="<%= bill.amount %>" 
@@ -64,7 +64,7 @@
                                 >
                                 Pay ₹<%= bill.amount %>
                                 </button>                            
-                            </td>
+                            </td><% } %>
                         </tr>
                     <% }); %>
                 <% } %>
@@ -73,6 +73,7 @@
     </div>
 </div>
 
+<% if (paymentsEnabled) { %>
 <!-- Include Razorpay checkout script -->
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 
@@ -129,6 +130,7 @@
     });
   });
 </script>
+<% } %>
 
 <!-- <a href="upi://pay?pa=9529623010@ibl&pn=Aarogyam&tn=Consultation&am=500&cu=INR">
   <button class="btn btn-success mt-2">Pay via UPI (No Fee)</button>
